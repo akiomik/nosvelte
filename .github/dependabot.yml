@@ -14,6 +14,14 @@ updates:
     # delayed.
     cooldown:
       default-days: 7
+    # TypeScript 7.0 ships no JavaScript compiler API, which SvelteKit,
+    # svelte-check, svelte-package and this repository's contract tests load,
+    # so 7.0.x cannot be installed here. SvelteKit declares support from 7.1, so
+    # later releases are still proposed and CI judges them.
+    ignore:
+      - dependency-name: 'typescript'
+        versions:
+          - '7.0.x'
     groups:
       # Minor and patch updates arrive together; a major update stays in its
       # own pull request so it can be judged on its own.
