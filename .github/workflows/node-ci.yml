@@ -21,3 +21,12 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run check
+      - run: npm run package
+      # svelte-package must rewrite $lib imports to relative paths: a consumer
+      # has no $lib alias, so a dist that still names it cannot be imported.
+      - name: dist resolves every $lib import
+        run: |
+          if grep -rnE "[\"']\\\$lib/" dist; then
+            echo "::error::dist still imports through \$lib"
+            exit 1
+          fi
