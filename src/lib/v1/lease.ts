@@ -56,7 +56,8 @@
  * a **rejection-only** code: a request cannot fail with it, because after the
  * revoke there is no request still reaching the wire.
  *
- * **The spike's low-level seam takes a client rather than a capability** — `A16` decides v1 has no such seam, so this is a fact about this branch — and
+ * **The engine's standalone seam takes a client rather than a capability** — `A16` keeps
+ * it as an internal seam — and
  * {@link callerTransport} is what that becomes: a capability nobody can revoke,
  * because nobody here owns the client — `revoked: false` in its **type**, so
  * `provider-disposed` is out of reach on that path by something a compiler

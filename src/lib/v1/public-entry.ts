@@ -120,7 +120,8 @@ export { MissingRandomnessError } from './attempt.js';
 // request built without a signature verifier is refused by
 // `MissingVerifierError`, which stays internal: a consumer under a provider
 // cannot reach it — the provider supplies the verifier — and the only way to it
-// is the spike's low-level seam, which this entry does not publish and which `A16` decides v1 does not keep. A published name is
+// is the engine's standalone seam, which this entry does not publish and which `A16`
+// keeps as an internal one. A published name is
 // a SemVer surface that cannot be taken back, so it is not published for the
 // sake of a sentence.
 //
