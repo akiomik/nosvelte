@@ -6,9 +6,19 @@
 import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 import type { RxReq } from 'rx-nostr';
 import { createRxOneshotReq } from 'rx-nostr';
+import type { Subscription } from 'rxjs';
 import { derived, readable, writable } from 'svelte/store';
 
 import type { ReqResult, ReqStatus, UseReqOpts } from './types.js';
+
+/**
+ * How many requests this module has named.
+ *
+ * rx-nostr names one with a random number below a million, so two requests
+ * open at once could draw the same name, and one of them was then dropped or
+ * fed the other's events. Counting cannot repeat a name.
+ */
+let named = 0;
 
 // TODO: Add throttling support
 // TODO: Add timeout support
@@ -22,9 +32,10 @@ export function useReq<A>({
 }: UseReqOpts<A>): ReqResult<A> {
   const queryClient = useQueryClient();
 
-  if (Object.keys(rxNostr.getDefaultRelays()).length === 0) {
-    queryClient.setQueryData(queryKey, initData);
-
+  // A relay that is only written to never receives a REQ. With no relay to
+  // read from, nothing is asked, so nothing goes into the cache either: a
+  // cached "no events" would stand in for the request once a relay is added.
+  if (Object.keys(rxNostr.getDefaultRelays({ filter: 'read-all' })).length === 0) {
     return {
       data: readable<A>(initData),
       status: readable('success'),
@@ -32,14 +43,12 @@ export function useReq<A>({
     };
   }
 
-  // A caller-supplied req is emitted to further down, once something is
-  // listening. A oneshot req carries its filters from the start.
-  const _req: RxReq = req ?? createRxOneshotReq({ filters });
-
   const status = writable<ReqStatus>('loading');
   const error = writable<Error | undefined>();
 
-  const obs = rxNostr.use(_req).pipe(operator);
+  // The subscription of the latest attempt.
+  let current: Subscription | undefined;
+
   const query = createQuery<A, Error>({
     queryKey,
     queryFn: ({ signal }) => {
@@ -48,6 +57,21 @@ export function useReq<A>({
       // the previous attempt's failure.
       status.set('loading');
       error.set(undefined);
+
+      // The last attempt can still be open here: it resolves on its first
+      // event, and its REQ stays until EOSE. Left alone, it would go on writing
+      // to the entry this attempt fills.
+      current?.unsubscribe();
+
+      // Each attempt has a REQ of its own. rx-nostr drops one whose name is
+      // still in use on the connection, so an attempt that took the last one's
+      // name could reach no relay. A oneshot req carries its filters from the
+      // start; a caller-supplied req is emitted to further down, once something
+      // is listening.
+      named += 1;
+      const attempt: RxReq =
+        req ?? createRxOneshotReq({ filters, rxReqId: `nosvelte-${String(named)}` });
+      const obs = rxNostr.use(attempt).pipe(operator);
 
       return new Promise<A>((resolve, reject) => {
         let fulfilled = false;
@@ -96,6 +120,8 @@ export function useReq<A>({
             }
           }
         });
+
+        current = subscription;
 
         // Reading `signal` opts this query into cancellation: when its last
         // observer goes away while the fetch is still in flight — a component
