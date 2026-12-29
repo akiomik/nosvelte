@@ -83,6 +83,12 @@ without it. The reason the rejection survives the withdrawal is that the survivi
 the issues rather than about the audience — it is re-derivable from the tracker and from this
 repository, which is what the withdrawn one never was.
 
+**Fixing 0.x meanwhile is not the rejected option (amended 2026-12-29).** What is rejected is a
+staged migration, with patches as its first stage. A bug that can be fixed on 0.x without breaking a
+caller is fixed there while v1 is built, and [0005](0005-contract-catalogue.md) says which ones
+under "Which legacy bugs are fixed on 0.x". The rebuild stays the decision: those patches leave the
+four causes above in place, they do not delay v1, and they do not touch the unit below.
+
 The rebuild is recorded as four decisions that are **accepted together with this one**:
 
 - [0002](0002-request-engine.md) — how a request runs.
@@ -132,8 +138,8 @@ it: it is the only record that survives the spike whose arms every other record 
 
 ### Consequences
 
-- Good: the open issues close as a group rather than individually, and the ones that cannot be
-  patched close at all.
+- Good: the issues still open when v1 becomes the entry close as a group, and the ones that cannot
+  be patched close at all. Before that, an issue 0.x fixes whole closes on its own.
 - Good: the failure modes move in one direction — the library does duplicate work rather than losing
   data or asserting absence it cannot support.
 - Bad: every consumer changes. Measured: **95 pattern matches over 94 distinct call sites**, across
