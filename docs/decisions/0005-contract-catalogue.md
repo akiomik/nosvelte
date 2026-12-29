@@ -3698,6 +3698,10 @@ of the entries here are what make that possible rather than merely stated:
 
 Otherwise v1 fixes it, and the issue stays open and labelled `legacy` until v1 is the entry.
 
+**Each fix comes with a test against the 0.x surface** that fails without the fix and passes with
+it, and that also holds the behaviour the fix must keep. `CAT44` is about v1's rows and says nothing
+about 0.x, so without that test an issue is not closed.
+
 **Fixed on 0.x**, most harmful first. Each is a patch release's, and none holds back a release that
 is ready.
 
@@ -3707,20 +3711,23 @@ is ready.
 - **A status that contradicts the data, or a throw during teardown:** `#86`, `#80`
 - **Subscriptions, cache entries and clients that are never released, and options that are
   dropped:** `#61`, `#87`, `#77`, `#76`
-- **Smaller:** `#92`, `#91`, `#79`, `#85`
+- **Smaller:** `#93`, `#92`, `#91`, `#79`, `#85`
 
-Four of them are fixed on 0.x in part, because the rest fails the second or third condition:
+Five of them are fixed on 0.x in part, because the rest fails the second or third condition:
 
 - `#82`: the library stops refetching on its own, and a refetch a caller asks for sends its REQ
   again. The list still starts over while that answer arrives.
-- `#61` and `#87`: the subscription closes when its cache entry is removed, and so cannot bring the
-  entry back. It does not close at the moment the last consumer leaves.
+- `#61` and `#87`: the subscription closes when the hook's next attempt replaces it, so the two
+  never write to one entry, and when its cache entry is removed, so it cannot bring the entry back.
+  It does not close at the moment the last consumer leaves.
+- `#93`: `collectGroupBy()` adds each value to its group instead of rebuilding every group. It still
+  keeps every value, because that is what it returns.
 - `#91`: `NostrApp` bridges the stream to a store. `useConnections()` still returns an Observable.
 
 **Left to v1:**
 
 - **Fixing it breaks a caller:** `#68` (what `useEventList()` returns), `#69` and `#89` (public
-  types), `#81` (the cache key a caller passes), `#84` (which slot renders), `#93` (an export)
+  types), `#81` (the cache key a caller passes), `#84` (which slot renders)
 - **Fixing it is the redesign:** `#73` (one `req` owns the subscription id and the filters), `#83`
   (a second channel for relay failures), `#88` (the module-level store), `#90` (a state for "asked,
   and nothing heard yet")
