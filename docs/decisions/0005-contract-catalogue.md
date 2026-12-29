@@ -3681,14 +3681,67 @@ of the entries here are what make that possible rather than merely stated:
   is unusable — `invalid-descriptor` on `rxNostr` — from the request and from `refresh()` alike
   (`C11-C18`, `RM4`, `RM5`). One ownership event, one classification.
 
+### Which legacy bugs are fixed on 0.x
+
+- **The principle:** while the package is maintained, a release that carries a bug is fixed
+  promptly. 0.x is what npm serves and v1 has no release date, so waiting for v1 leaves the bug with
+  the people who installed it.
+- **What this replaces:** the ruling of 2026-10-13, that no bug of the 0.x surface is fixed on it.
+  Revised 2026-12-29.
+
+**A bug is fixed on 0.x when all three hold:**
+
+1. a consumer of the published package can reach it;
+2. the fix keeps the public API: no export, argument, type or slot is removed or changes meaning,
+   and no cache key a caller passes is rewritten;
+3. the fix is local: it does not rebuild one of the four structures `0001` replaces.
+
+Otherwise v1 fixes it, and the issue stays open and labelled `legacy` until v1 is the entry.
+
+**Each fix comes with a test against the 0.x surface** that fails without the fix and passes with
+it, and that also holds the behaviour the fix must keep. `CAT44` is about v1's rows and says nothing
+about 0.x, so without that test an issue is not closed.
+
+**Fixed on 0.x**, most harmful first. Each is a patch release's, and none holds back a release that
+is ready.
+
+- **Content shown under an id it does not have:** `#163`
+- **A request that is never sent, or is lost:** `#74`, `#78`, `#94`, `#95`
+- **Data already shown is lost on a refetch:** `#75`, `#82`
+- **A status that contradicts the data, or a throw during teardown:** `#86`, `#80`
+- **Subscriptions, cache entries and clients that are never released, and options that are
+  dropped:** `#61`, `#87`, `#77`, `#76`
+- **Smaller:** `#93`, `#92`, `#91`, `#79`, `#85`
+
+Five of them are fixed on 0.x in part, because the rest fails the second or third condition:
+
+- `#82`: the library stops refetching on its own, and a refetch a caller asks for sends its REQ
+  again. The list still starts over while that answer arrives.
+- `#61` and `#87`: the subscription closes when the hook's next attempt replaces it, so the two
+  never write to one entry, and when its cache entry is removed, so it cannot bring the entry back.
+  It does not close at the moment the last consumer leaves.
+- `#93`: `collectGroupBy()` adds each value to its group instead of rebuilding every group. It still
+  keeps every value, because that is what it returns.
+- `#91`: `NostrApp` bridges the stream to a store. `useConnections()` still returns an Observable.
+
+**Left to v1:**
+
+- **Fixing it breaks a caller:** `#68` (what `useEventList()` returns), `#69` and `#89` (public
+  types), `#81` (the cache key a caller passes), `#84` (which slot renders)
+- **Fixing it is the redesign:** `#73` (one `req` owns the subscription id and the filters), `#83`
+  (a second channel for relay failures), `#88` (the module-level store), `#90` (a state for "asked,
+  and nothing heard yet")
+
+**An issue fixed whole on 0.x** closes with the release that carries the fix. One fixed in part
+stays open, saying what is left.
+
 ### Which legacy issue each row answers
 
-**The old surface's bugs are not fixed on it** — the maintainer's ruling, 2026-10-13. They stay open
-on GitHub, so the bugs of the published surface are disclosed, and v1 fixes them when it replaces
-the entry; the many already known are the reason for the rebuild (`0001`). That is a promise about
-v1, and this table is what makes it checkable: each open issue against the old library's behaviour,
-and the rows of this catalogue that answer it. `#96` is not here, because it is about the
-repository's tooling rather than the library's behaviour.
+v1 answers every bug the 0.x surface is known to have, and this table is what makes that checkable:
+each issue against the old library's behaviour, and the rows of this catalogue that answer it. An
+issue stays in the table whether or not 0.x fixes it (the section above), because v1 must not bring
+the bug back. `#96` is not here, because it is about the repository's tooling rather than the
+library's behaviour.
 
 A line is one of three dispositions.
 
@@ -3718,7 +3771,7 @@ names has landed** — its evidence is `test:`. A row a port decides `absent:`, 
 not close a line: the issue is then triaged again, since nothing would fail on the bug. `CAT44`
 enforces that on its own once the entry stops exporting the old surface's stores, or the package
 stops leaving `dist/v1` out; before that, `NOSVELTE_RELEASE_GATE=1` runs it as a preview, listing
-what stands in the way. The issues are closed with that release, each pointing here.
+what stands in the way. The issues still open then are closed with that release, each pointing here.
 
 | Issue | Disposition | Rows                                                                           | Clauses                                                                                                                                                                                                                                                                                                                                                                                                                     | What is left                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----- | ----------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

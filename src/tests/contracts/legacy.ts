@@ -5,13 +5,12 @@
  * The legacy issues and the rows that answer them: the table 0005 keeps under
  * "Which legacy issue each row answers", read with the Markdown parser.
  *
- * **What it is for.** The old surface's bugs are not fixed on it; they stay
- * open as disclosure, and v1 fixes them when it replaces the entry. This table
- * is what makes "v1 fixes them" checkable: `CAT44` holds its shape against the
- * roster and the rows' own text, and {@link legacyBlockers} is the release
- * step that lists what still stands between the table and closing the issues —
- * enforced by `CAT44` once v1 is the published entry
- * ({@link legacyEntryPublished}), and run as a preview before that with
+ * **What it is for.** v1 answers every bug of the old surface, the ones 0.x
+ * has fixed since included. This table is what makes that checkable: `CAT44`
+ * holds its shape against the roster and the rows' own text, and {@link
+ * legacyBlockers} is the release step that lists what still stands between the
+ * table and closing the issues — enforced by `CAT44` once v1 is the published
+ * entry ({@link legacyEntryPublished}), and run as a preview before that with
  * `NOSVELTE_RELEASE_GATE=1`.
  */
 import * as markdown from 'prettier/plugins/markdown';
