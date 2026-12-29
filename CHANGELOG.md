@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   filters were emitted before anything had subscribed, so they were dropped and no
   REQ ever reached the relays — every hook given a `req` stayed `'loading'` forever.
   They are emitted once the subscription exists instead.
+- An event whose `id` is not the hash of its fields is refused. The signature was
+  checked over the hash and the hash was never compared with `id`, so a relay could
+  sign an event of its own and have `useEvent()`/`Event` show it under the id of
+  someone else's.
 
 ## [0.6.1] - 2026-07-31
 
