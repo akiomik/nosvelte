@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A hook or component used before any relay is configured now sends its request once
+  there is one. The list hooks cached `[]` as the answer without asking, and served it
+  for up to a minute after the relays arrived.
+- Relays that are only written to no longer count as relays to read from. With nothing
+  else configured, `status` stayed `'loading'` on a request that no relay was ever sent.
+- A refetch made while the previous request is still open now reaches the relays. It
+  used the same subscription id, so its REQ was dropped without a sign. The previous
+  request is closed, and no longer writes to the same data.
+- Two requests open at once no longer risk the same subscription id. It was a random
+  number below a million, and two that met left one hook `'loading'` forever or fed it
+  the other's events.
+
 ## [0.6.2] - 2026-12-29
 
 ### Fixed

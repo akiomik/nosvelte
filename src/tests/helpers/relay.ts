@@ -62,9 +62,12 @@ export function fakeEventPacket(overrides: Partial<Nostr.Event> = {}): EventPack
   };
 }
 
+/** The subscription id of the next REQ, past whatever else is sent before it. */
 export async function nextReqSubId(server: WS): Promise<string> {
-  const message = (await server.nextMessage) as [string, string, ...unknown[]];
-  return message[1];
+  for (;;) {
+    const [type, subId] = (await server.nextMessage) as [string, string, ...unknown[]];
+    if (type === 'REQ') return subId;
+  }
 }
 
 export function respondWithEvent(server: WS, subId: string, event: Nostr.Event): void {

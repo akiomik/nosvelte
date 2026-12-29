@@ -323,6 +323,109 @@ describe('useReq', () => {
       expect(consoleError).toHaveBeenCalled();
     });
 
+    it('sends the REQ once a relay is there, after a call made without one', async () => {
+      const { rxNostr, server } = createTestRelay('ws://localhost:9012');
+      setQueryClientContext(
+        new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } })
+      );
+      const opts = {
+        rxNostr,
+        queryKey: ['useReq', 'late-relay'],
+        filters: [{ kinds: [1] }],
+        operator: scanArray<EventPacket>(),
+        initData: []
+      };
+
+      const relays = rxNostr.getDefaultRelays();
+      rxNostr.setDefaultRelays([]);
+      const before = useReq(opts);
+      expect(get(before.data)).toEqual([]);
+      expect(get(before.status)).toBe('success');
+
+      rxNostr.setDefaultRelays(relays);
+      const after = useReq(opts);
+      activate(after.status);
+      activate(after.data);
+
+      const event = fakeEvent();
+      respondWithEvent(server, await nextReqSubId(server), event);
+      expect((await waitFor(after.data, (v) => v.length > 0))[0]?.event).toEqual(event);
+    });
+
+    it('asks nothing of a relay that is only written to, and settles', () => {
+      const { rxNostr } = createTestRelay('ws://localhost:9013');
+      rxNostr.setDefaultRelays([{ url: 'ws://localhost:9013', read: false, write: true }]);
+
+      const result = useReq({
+        rxNostr,
+        queryKey: ['useReq', 'write-only'],
+        filters: [{ kinds: [1] }],
+        operator: pipe(),
+        initData: undefined
+      });
+
+      expect(get(result.status)).toBe('success');
+      expect(get(result.data)).toBeUndefined();
+    });
+
+    it('sends a REQ of its own for a refetch made before EOSE, and closes the first', async () => {
+      const { rxNostr, server } = createTestRelay('ws://localhost:9014');
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      setQueryClientContext(queryClient);
+      const queryKey = ['useReq', 'refetch-open'];
+      const result = useReq({
+        rxNostr,
+        queryKey,
+        filters: [{ kinds: [1] }],
+        operator: scanArray<EventPacket>(),
+        initData: []
+      });
+      activate(result.status);
+      activate(result.data);
+
+      const first = await nextReqSubId(server);
+      const old = fakeEvent();
+      respondWithEvent(server, first, old);
+      await waitFor(result.data, (v) => v.length === 1);
+
+      void queryClient.refetchQueries({ queryKey });
+      const next = [await server.nextMessage, await server.nextMessage] as string[][];
+      expect(next).toContainEqual(['CLOSE', first]);
+      const second = next.find(([type]) => type === 'REQ')?.[1] ?? '';
+      expect(second).not.toBe('');
+      expect(second).not.toBe(first);
+
+      // The relay answers the new REQ from the start, so nothing is lost, and
+      // the closed one no longer reaches the entry.
+      const fresh = fakeEvent();
+      respondWithEvent(server, first, fakeEvent());
+      respondWithEvent(server, second, old);
+      respondWithEvent(server, second, fresh);
+      respondWithEose(server, second);
+      const data = await waitFor(result.data, (v) => v.length === 2);
+      expect(data.map(({ event }) => event)).toEqual([old, fresh]);
+    });
+
+    it('never names two requests alike, even where the random numbers repeat', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      const { rxNostr, server } = createTestRelay('ws://localhost:9015');
+      for (const kind of [1, 7]) {
+        activate(
+          useReq({
+            rxNostr,
+            queryKey: ['useReq', 'names', kind],
+            filters: [{ kinds: [kind] }],
+            operator: pipe(),
+            initData: undefined
+          }).status
+        );
+      }
+
+      const names = [await nextReqSubId(server), await nextReqSubId(server)];
+      expect(new Set(names).size).toBe(2);
+      vi.restoreAllMocks();
+    });
+
     it('sends a REQ through a given req instead of creating a new oneshot req', async () => {
       const { rxNostr, server } = createTestRelay('ws://localhost:9004');
       const req = createRxForwardReq('given');
