@@ -8,15 +8,15 @@
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import type { ConnectionStatePacket, DefaultRelayConfig } from 'rx-nostr';
   import { createRxNostr } from 'rx-nostr';
-  import { verifier } from 'rx-nostr-crypto';
   import { onDestroy } from 'svelte';
 
   import { app, useConnections } from '$lib/stores/index.js';
+  import { verifyEvent } from '$lib/verify.js';
 
   export let queryClientConfig: QueryClientConfig = {};
   export let relays: (string | DefaultRelayConfig)[] = [];
 
-  const rxNostr = createRxNostr({ verifier });
+  const rxNostr = createRxNostr({ verifier: verifyEvent });
   const defaultQueryClientConfig = {
     defaultOptions: {
       queries: {
